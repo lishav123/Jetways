@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Jetways // 3D Sky Combat &amp; OBJ Studio</title>
+    <script type="module" crossorigin src="./assets/index-7Be-VVJR.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Z70tj1Mo.css">
+  </head>
+  <body class="is-desktop">
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- Screen-edge Damage & Boost Speed FX Overlays -->
+    <div id="damage-vignette" aria-hidden="true"></div>
+    <div id="boost-vignette" aria-hidden="true"></div>
+
+    <!-- Projected 3D Target Brackets & Cannon Lead Pip -->
+    <div id="target-markers-layer" aria-hidden="true"></div>
+    <div id="cannon-lead-pip" class="hidden" aria-hidden="true"></div>
+
+    <!-- Center Reticle, Threat Arrow, Hitmarker & Clear Combat Event Banner -->
+    <div id="hud-reticle" aria-hidden="true">
+      <svg id="reticle-svg" viewBox="-160 -120 320 240">
+        <g id="horizon-group">
+          <line x1="-84" y1="0" x2="-34" y2="0" class="hud-line" />
+          <line x1="34" y1="0" x2="84" y2="0" class="hud-line" />
+          <line x1="-48" y1="-34" x2="-22" y2="-34" class="hud-line-dim" />
+          <line x1="22" y1="-34" x2="48" y2="-34" class="hud-line-dim" />
+          <line x1="-48" y1="34" x2="-22" y2="34" class="hud-line-dim" />
+          <line x1="22" y1="34" x2="48" y2="34" class="hud-line-dim" />
+        </g>
+        <circle cx="0" cy="0" r="36" class="hud-lock-ring" />
+        <path d="M -13 0 L -5 0 L 0 5 L 5 0 L 13 0" class="hud-bore" />
+        <g id="threat-arrow" class="hidden">
+          <polygon points="0,-64 -8,-48 8,-48" />
+        </g>
+        <g id="hud-hitmarker" class="hidden">
+          <line x1="-22" y1="-22" x2="-9" y2="-9" />
+          <line x1="22" y1="-22" x2="9" y2="-9" />
+          <line x1="-22" y1="22" x2="-9" y2="9" />
+          <line x1="22" y1="22" x2="9" y2="9" />
+        </g>
+      </svg>
+      <div id="hud-fox-badge" class="hidden"></div>
+    </div>
+
+    <div id="mouse-cursor-ring" class="hidden" aria-hidden="true"></div>
+
+    <!-- Sleek Top Game HUD Stack -->
+    <div id="hud-top-stack">
+      <header id="top-bar">
+        <div class="bar-left">
+          <button id="btn-open-menu" class="pill-btn" title="Hangar &amp; Switch Jet [Esc]">☰ Hangar</button>
+          <button id="btn-toggle-settings" class="pill-btn" title="Controls &amp; View Settings">⚙ Controls</button>
+          <select id="landmark-select" class="hud-select" title="Fly to Landmark">
+            <option value="">📍 Landmarks...</option>
+            <option value="airbase">Valkyrie Airbase</option>
+            <option value="bayBridge">Golden Bay Bridge</option>
+            <option value="city">Port Meridian City</option>
+            <option value="canyonBridge">Redrock Gorge Arch</option>
+            <option value="alpinePeak">Sentinel Alpine Peak</option>
+            <option value="carrier">USS Vanguard Carrier</option>
+            <option value="volcano">Caldera Island</option>
+            <option value="coralAtoll">Coral Cove Atoll</option>
+            <option value="emeraldIsle">Emerald Twin Peaks</option>
+            <option value="beaconIsle">Beacon Reef Isle</option>
+          </select>
+        </div>
+
+        <!-- Clear Team Scoreboard -->
+        <div id="match-scoreboard">
+          <div class="team-pill blue">
+            <span class="team-tag">🔵 YOU / BLUE</span>
+            <strong id="score-blue">0</strong>
+          </div>
+          <div class="match-clock-box">
+            <strong id="match-timer">05:00</strong>
+            <span class="clock-label" id="hud-kd">0 KILLS</span>
+          </div>
+          <div class="team-pill red">
+            <strong id="score-red">0</strong>
+            <span class="team-tag">ENEMY RED 🔴</span>
+          </div>
+        </div>
+
+        <div class="bar-right">
+          <button id="btn-sound" class="pill-btn active" title="Toggle Audio">🔊</button>
+          <button id="btn-open-export" class="cta-btn" title="Download World &amp; Jets as .OBJ [Tab]">⬇ .OBJ</button>
+        </div>
+      </header>
+
+      <!-- Compact Compass & Next Ring -->
+      <div id="top-compass">
+        <span class="compass-label">HDG</span>
+        <span id="hud-heading">000° N</span>
+        <span class="sep">·</span>
+        <span id="hud-ring-info">RING 1/12</span>
+      </div>
+
+      <!-- Urgent Alert Banner -->
+      <div id="hud-alert" class="hidden">MISSILE INBOUND</div>
+
+      <!-- Clean 3-Line Kill Feed -->
+      <div id="kill-feed" aria-live="polite"></div>
+    </div>
+
+    <!-- Settings Popover -->
+    <div id="settings-popover" class="hidden">
+      <div class="settings-title">FLIGHT &amp; MATCH SETTINGS</div>
+      <div class="settings-grid">
+        <button id="btn-control-mode" class="mini-btn">Controls: Auto</button>
+        <button id="btn-cam" class="mini-btn">Cam: Chase [C]</button>
+        <button id="btn-time" class="mini-btn">Sky: Noon [T]</button>
+        <button id="btn-autopilot" class="mini-btn">AI Pilot: OFF [P]</button>
+        <button id="btn-mouse-steer" class="mini-btn">Mouse Steer: OFF [M]</button>
+        <button id="btn-auto-level" class="mini-btn active">Auto-Level: ON [F]</button>
+        <button id="btn-invert-pitch" class="mini-btn">Pitch: Arcade [I]</button>
+        <button id="btn-runway" class="mini-btn">Runway Takeoff [G]</button>
+        <button id="btn-restart-match" class="mini-btn combat-btn">↺ Reset 5:00 Match</button>
+      </div>
+    </div>
+
+    <!-- Left Telemetry Card (Speed & Missiles) -->
+    <aside id="hud-left" class="telemetry-panel">
+      <div class="tele-label">SPEED</div>
+      <div class="tele-value"><span id="hud-knots">272</span> <span class="tele-unit">KTS</span></div>
+      <div class="throttle-track"><div id="hud-thr-fill" class="throttle-fill"></div></div>
+      <div id="hud-ab-badge" class="ab-badge">AFTERBURNER</div>
+
+      <div class="weapons-box">
+        <div class="tele-label">MISSILES <span id="hud-thr-pct">70%</span></div>
+        <div id="hud-missile-pips" class="pips-row">
+          <span class="pip ready"></span><span class="pip ready"></span><span class="pip ready"></span><span class="pip ready"></span>
+        </div>
+        <div class="tele-sub" id="hud-lock-status">SCANNING</div>
+        <div class="tele-sub">FLARE: <span id="hud-flare-status">READY</span></div>
+      </div>
+    </aside>
+
+    <!-- Right Telemetry Card (Altitude & 5-Hit Armor) -->
+    <aside id="hud-right" class="telemetry-panel">
+      <div class="tele-label">ALTITUDE</div>
+      <div class="tele-value"><span id="hud-alt">105</span> <span class="tele-unit">M</span></div>
+      <div class="tele-sub" id="hud-jet-name">XF-22 Raptor</div>
+      <div class="tele-sub hidden-mobile">AGL <span id="hud-agl">77</span>m · <span id="hud-gforce">1.0</span>G</div>
+
+      <div class="armor-box">
+        <div class="tele-label">YOUR ARMOR (5 HITS)</div>
+        <div id="hud-armor-pips" class="armor-pips">
+          <span class="armor-seg ok"></span><span class="armor-seg ok"></span><span class="armor-seg ok"></span><span class="armor-seg ok"></span><span class="armor-seg ok"></span>
+        </div>
+        <div class="tele-sub" id="hud-hp-pct">5 / 5 INTACT</div>
+      </div>
+    </aside>
+
+    <!-- Bottom-Right Stealth Radar Minimap -->
+    <section id="radar-dock">
+      <canvas id="radar-canvas" width="136" height="136"></canvas>
+      <div class="radar-caption">RADAR · 2.2KM SWEEP</div>
+    </section>
+
+    <!-- Desktop Controls Hint Strip (Hidden on Mobile) -->
+    <div id="desktop-controls-hint" class="desktop-only">
+      <span><b>W/S</b> Pitch</span>
+      <span><b>A/D</b> Roll &amp; Turn</span>
+      <span><b>L-Click / J</b> Missile</span>
+      <span><b>R-Click / K</b> Cannon</span>
+      <span><b>Space</b> Boost</span>
+      <span><b>V</b> Flares</span>
+      <span><b>Esc</b> Hangar</span>
+    </div>
+
+    <!-- Mobile Touch Controls (Hidden on Desktop) -->
+    <div id="mobile-controls" class="mobile-only">
+      <div id="touch-joystick-base">
+        <div id="touch-joystick-knob"></div>
+        <span class="joy-label">STEER</span>
+      </div>
+      <div class="touch-actions">
+        <button id="touch-btn-flare" class="touch-btn small">✨ FLARE</button>
+        <button id="touch-btn-boost" class="touch-btn small">⚡ BOOST</button>
+        <button id="touch-btn-cannon" class="touch-btn fire-gun">🔥 GUN</button>
+        <button id="touch-btn-missile" class="touch-btn fire-missile">🚀 MISSILE</button>
+      </div>
+    </div>
+
+    <!-- Respawn Banner -->
+    <div id="respawn-banner" class="hidden">
+      <div class="respawn-title">SHOT DOWN BY <span id="respawn-killer">ENEMY</span></div>
+      <div class="respawn-sub">Respawning Blue Squadron in <strong id="respawn-secs">3</strong>s...</div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast-banner" class="hidden"></div>
+
+    <!-- Game Start Menu / Jet Select Hangar -->
+    <div id="game-menu" class="menu-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="menu-shell">
+        <div class="menu-brand-row">
+          <div>
+            <div class="menu-badge">10 vs 10 AERIAL COMBAT</div>
+            <h1>JETWAYS</h1>
+            <p class="menu-sub">Fly with <strong>Blue Squadron (10)</strong> against <strong>Red Enemies (10)</strong>. 5 missile hits destroy any jet. Most kills in 5:00 wins!</p>
+          </div>
+          <div class="menu-quick-controls">
+            <button id="menu-sky-btn" class="pill-btn">☀ Noon</button>
+            <button id="menu-ctrl-btn" class="pill-btn">Controls: Auto</button>
+            <button id="menu-obj-btn" class="pill-btn">⬇ .OBJ Export</button>
+          </div>
+        </div>
+
+        <div id="menu-jet-grid" class="menu-jet-grid"></div>
+
+        <div class="menu-footer">
+          <div class="team-legend">
+            <span class="leg-blue">🔵 BLUE = YOU + ALLIES</span>
+            <span class="leg-red">🔴 RED = ENEMIES</span>
+          </div>
+          <button id="btn-launch-battle" class="launch-btn">▶ LAUNCH 10v10 BATTLE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Animated Boot Loader Screen -->
+    <div id="game-loader">
+      <div class="loader-card">
+        <div class="loader-emblem">✈</div>
+        <div class="loader-title">JETWAYS</div>
+        <div class="loader-sub">SKY COMBAT · OPEN WORLD · .OBJ STUDIO</div>
+        <div class="loader-bar-track">
+          <div id="loader-bar-fill" class="loader-bar-fill"></div>
+        </div>
+        <div id="loader-status-text" class="loader-status">Loading 6.4km Open World...</div>
+      </div>
+    </div>
+
+    <!-- Match End 5-Min Summary Modal -->
+    <div id="match-end-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+      <div class="match-end-card">
+        <div class="card-badge">5:00 TEAM BATTLE COMPLETE</div>
+        <h2 id="match-result-title">BLUE TEAM VICTORY</h2>
+        <p id="match-result-sub">Final 10v10 Dogfight Standings</p>
+
+        <div class="final-score-row">
+          <div class="final-team blue">
+            <span>BLUE TEAM (YOU)</span>
+            <strong id="final-blue-score">0</strong>
+          </div>
+          <div class="final-vs">VS</div>
+          <div class="final-team red">
+            <span>RED ENEMIES</span>
+            <strong id="final-red-score">0</strong>
+          </div>
+        </div>
+
+        <div class="final-kd-line" id="final-player-stats">Your Score: 0 Kills · 0 Deaths</div>
+
+        <div class="final-actions">
+          <button id="btn-play-again" class="primary-export-btn">▶ Play New 5:00 Match</button>
+          <button id="btn-close-match-modal" class="close-btn">Continue Free Flight</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Separate OBJ Export Studio Modal -->
+    <div id="export-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="OBJ Export Studio">
+      <div class="modal-shell">
+        <div class="modal-header">
+          <div>
+            <h2>JETWAYS .OBJ EXPORT STUDIO</h2>
+            <p>Download the full 6.4km open world or each fighter jet separately as Wavefront <code>.obj</code> files.</p>
+          </div>
+          <button id="btn-close-export" class="close-btn">✕ Close</button>
+        </div>
+
+        <div class="modal-body">
+          <div class="studio-col">
+            <div class="studio-card world-card">
+              <div class="card-badge">OPEN WORLD (.OBJ)</div>
+              <h3>Jetways 6.4km Open World</h3>
+              <p class="card-desc">Terrain, islands, airbase, bridges, city, carrier, naval fleet &amp; forests.</p>
+              <div class="stats-grid" id="world-export-stats">
+                <div><span>Meshes</span><strong id="stat-world-meshes">—</strong></div>
+                <div><span>Vertices</span><strong id="stat-world-verts">—</strong></div>
+                <div><span>Triangles</span><strong id="stat-world-tris">—</strong></div>
+                <div><span>Est. Size</span><strong id="stat-world-size">—</strong></div>
+              </div>
+              <div class="checkbox-list">
+                <label><input type="checkbox" id="opt-world-ocean" checked /> Include Ocean Water Plane</label>
+                <label><input type="checkbox" id="opt-world-landmarks" checked /> Include Landmarks &amp; Naval Ships</label>
+                <label><input type="checkbox" id="opt-world-nature" checked /> Include Forests &amp; Boulders</label>
+                <label><input type="checkbox" id="opt-world-clouds" /> Include Stylized Sky Clouds</label>
+                <label><input type="checkbox" id="opt-include-mtl" checked /> Also download companion <code>.mtl</code></label>
+              </div>
+              <button id="btn-download-world-obj" class="primary-export-btn">⬇ Download World (.obj)</button>
+            </div>
+
+            <div class="studio-card preview-card">
+              <div class="preview-header">
+                <span class="card-badge">3D AIRFRAME INSPECTOR</span>
+                <span id="preview-jet-title" class="preview-title">XF-22 Raptor</span>
+              </div>
+              <div class="preview-viewport-wrap">
+                <canvas id="preview-canvas"></canvas>
+                <div class="preview-hint">Drag to orbit · Scroll to zoom</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-col">
+            <div class="jets-header-row">
+              <h3>SEPARATE FIGHTER JETS (.OBJ)</h3>
+              <button id="btn-download-all-jets" class="secondary-export-btn">⬇ Download All 3 Jets</button>
+            </div>
+            <div id="jet-cards-list" class="jet-cards-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </body>
+</html>
